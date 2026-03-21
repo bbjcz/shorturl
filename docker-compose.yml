@@ -1,0 +1,31 @@
+services:
+  mysql:
+    image: mysql:9.6
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    environment:
+      - MYSQL_ROOT_PASSWORD=shorturl
+      - MYSQL_DATABASE=url
+    volumes:
+      - ./sql-init:/docker-entrypoint-initdb.d
+  redis:
+    image: redis:8.6
+    command: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lru
+  app:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      - MYSQL_PASSWORD=shorturl
+      - MYSQL_ADDR=mysql:3306
+      - REDIS_ADDR=redis:6379
+      - DURATION=1h
+      - WORKER_ID=0
+    ports:
+      - 8888:8888

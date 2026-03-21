@@ -33,10 +33,11 @@ func IdValid(id string) bool {
 }
 
 func main() {
-	duration := flag.Duration("duration", time.Hour*24, "有效小时数, 默认1")
+	duration := flag.Duration("duration", 0, "有效时间, 默认0h表示不设有效期")
 	mysqlAddr := flag.String("mysql-addr", "localhost:3306", "MySQL地址")
 	mysqlPassword := flag.String("mysql-password", "password", "MySQL密码(默认root用户)")
 	RedisAddr := flag.String("redis-addr", "localhost:6379", "Redis地址")
+	workerId := flag.Int64("worker-id", 0, "工作进程id")
 	flag.Parse()
 
 	timeAfter, err := time.ParseInLocation(
@@ -54,11 +55,11 @@ func main() {
 	}
 	defer d.Close()
 
-	snow := snowflake.NewWorker(0, timeAfter)
+	snow := snowflake.NewWorker(*workerId, timeAfter)
 
-	// gin.SetMode(gin.ReleaseMode)
-	// r := gin.New()
-	r := gin.Default()
+	gin.SetMode(gin.ReleaseMode)
+	r := gin.New()
+	// r := gin.Default()
 
 	r.POST("/add", func(c *gin.Context) {
 		var req AddReq
@@ -99,14 +100,10 @@ func main() {
 					"message": "not found",
 				})
 			} else {
-				// c.JSON(http.StatusOK, gin.H{
-				// 	"message": "ok",
-				// 	"id":      *url,
-				// })
 				c.Redirect(http.StatusFound, url)
 			}
 		}
 	})
 
-	r.Run(":8888") // 默认监听 8080
+	r.Run(":8888")
 }

@@ -63,10 +63,14 @@ func (s *database) Query(id int64) (string, error) {
 			}
 			dur := time.Hour
 			if url != "" {
-				dur = s.getDur(id)
-				if dur <= 0 {
-					dur = time.Hour
-					url = ""
+				if s.duration <= 0 {
+					dur = 0
+				} else {
+					dur = s.getDur(id)
+					if dur <= 0 {
+						dur = time.Hour
+						url = ""
+					}
 				}
 			}
 
@@ -114,7 +118,7 @@ func (s *database) ClearOnTimer(period time.Duration) {
 
 func NewDB(password string, sqlHost string, redisHost string,
 	timeAfter time.Time, duration time.Duration) (*database, error) {
-	dsn := fmt.Sprintf("root:%s@tcp(%s)/urldev?charset=utf8mb4&parseTime=True&loc=Local",
+	dsn := fmt.Sprintf("root:%s@tcp(%s)/url?charset=utf8mb4&parseTime=True&loc=Local",
 		password, sqlHost)
 
 	db, err := sql.Open("mysql", dsn)
@@ -122,8 +126,8 @@ func NewDB(password string, sqlHost string, redisHost string,
 		return nil, err
 	}
 
-	db.SetMaxOpenConns(20)
-	db.SetMaxIdleConns(5)
+	db.SetMaxOpenConns(100)
+	db.SetMaxIdleConns(10)
 	db.SetConnMaxLifetime(time.Hour)
 
 	if err := db.Ping(); err != nil {
@@ -146,7 +150,9 @@ func NewDB(password string, sqlHost string, redisHost string,
 	}
 
 	rdb := redis.NewClient(&redis.Options{
-		Addr: redisHost,
+		Addr:         redisHost,
+		PoolSize:     100,
+		MinIdleConns: 10,
 	})
 
 	if _, err := rdb.Ping(ctx).Result(); err != nil {
@@ -162,7 +168,10 @@ func NewDB(password string, sqlHost string, redisHost string,
 		timeAfter: timeAfter.UnixMilli(),
 		duration:  duration,
 	}
-	tmp.ClearOnTimer(time.Minute)
+
+	if duration > 0 {
+		tmp.ClearOnTimer(time.Minute)
+	}
 
 	return &tmp, nil
 }
