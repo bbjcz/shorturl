@@ -10,10 +10,12 @@ services:
       - MYSQL_ROOT_PASSWORD=shorturl
       - MYSQL_DATABASE=url
     volumes:
-      - ./sql-init:/docker-entrypoint-initdb.d
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
   redis:
     image: redis:8.6
     command: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lru
+    
   app:
     build: .
     depends_on:

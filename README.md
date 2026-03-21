@@ -31,6 +31,12 @@ go build -o app main.go
 docker compose up -d
 ```
 
+多个工作进程的分布式版本一键启动：
+
+```shell
+docker compose -f docker-compose-distributed.yml up -d
+```
+
 ### 使用方法
 
 #### 注册短链接
@@ -64,7 +70,7 @@ docker compose up -d
 
 采用统一数据库 + 分布式后端程序的模式。
 
-后端代码使用Golang + GIN，数据库为 MySQL + Redis。
+后端代码使用Golang + GIN，数据库为 MySQL + Redis, 并使用Nginx为多个工作进程进行分流。
 
 在注册短链接时，使用雪花算法，保证多个工作进程生成出的每个id是唯一的。
 
